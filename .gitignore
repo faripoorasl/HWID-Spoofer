@@ -1,0 +1,35 @@
+# Build results
+bin/
+obj/
+build/
+dist/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+.vscode/
+
+# Rider
+.idea/
+
+# Backup files
+Backups/
+*.bak
+hwid_backup.json
+
+# NuGet
+*.nupkg
+packages/
+
+# Publish output
+publish/
+*.zip
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store

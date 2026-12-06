@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore HwidSpoofer.sln
+
+      - name: Build (Release)
+        run: dotnet build HwidSpoofer.sln -c Release --no-restore
+
+      - name: Publish (single-file, win-x64)
+        run: >
+          dotnet publish src/HwidSpoofer -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:PublishDir=${{ github.workspace }}/publish
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HwidSpoofer-win-x64
+          path: publish/
+          if-no-files-found: error
