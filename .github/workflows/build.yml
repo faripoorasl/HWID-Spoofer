@@ -1,16 +1,25 @@
-name: Build
+name: Build & Release
 
 on:
   push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.0) - empty = auto v1.0.<run_number>'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,18 +32,94 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore HwidSpoofer.sln
 
-      - name: Build (Release)
+      - name: Build solution (Release)
         run: dotnet build HwidSpoofer.sln -c Release --no-restore
 
-      - name: Publish (single-file, win-x64)
+      - name: Publish portable single-file (self-contained win-x64)
         run: >
           dotnet publish src/HwidSpoofer -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:PublishDir=${{ github.workspace }}/publish
+          -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false
+          -o publish/portable
 
-      - name: Upload build artifacts
+      - name: Zip portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          Compress-Archive -Path publish/portable/* -DestinationPath artifacts/HwidSpoofer-Portable-win-x64.zip -Force
+          Get-ChildItem artifacts
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        run: |
+          $v = "${{ github.event.inputs.version }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($v)) { $v = "v1.0.${{ github.run_number }}" }
+          $plain = $v.TrimStart('v')
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "plain=$plain" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $v (installer version: $plain)"
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          & $iscc /DAppVersion=${{ steps.version.outputs.plain }} /O"publish/installer" installer/HwidSpoofer.iss
+          if ($LASTEXITCODE -ne 0) { Write-Error "Inno Setup compilation failed"; exit 1 }
+          Get-ChildItem publish/installer
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          Copy-Item publish/installer/HwidSpoofer-Setup-win-x64.exe artifacts/ -Force
+          Get-ChildItem artifacts | ForEach-Object { Write-Host "$($_.Name) = $([math]::Round($_.Length/1MB,1)) MB" }
+
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HwidSpoofer-win-x64
-          path: publish/
+          name: HwidSpoofer-win-x64-${{ steps.version.outputs.version }}
+          path: artifacts/*
           if-no-files-found: error
+
+      - name: Create GitHub Release (only on workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $V = "${{ steps.version.outputs.version }}"
+          $zip = "artifacts/HwidSpoofer-Portable-win-x64.zip"
+          $exe = "artifacts/HwidSpoofer-Setup-win-x64.exe"
+          $notes = @"
+          ## HWID Spoofer $V
+
+          Fully automated build by GitHub Actions.
+
+          ### Downloads
+          | File | Type | Usage |
+          |---|---|---|
+          | ``HwidSpoofer-Portable-win-x64.zip`` | Portable | Extract and run ``HwidSpoofer.exe`` as Administrator |
+          | ``HwidSpoofer-Setup-win-x64.exe`` | Installer | Run and follow the wizard |
+
+          ### Notes
+          - Self-contained .NET 8 WPF app - no runtime installation needed
+          - The app requires Administrator rights (UAC prompt is automatic)
+          - Auto backup is saved to ``Backups/hwid_backup.json`` before any change
+
+          ### تغییرات شناسه‌های پشتیبانی‌شده
+          ``MachineGuid`` / ``ComputerName`` / ``ProductId (HKLM, HKCU)`` / ``InstallDate``
+          "@
+          gh release view $V 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $V exists - uploading assets with clobber"
+            gh release upload $V --clobber $zip $exe
+          } else {
+            Write-Host "Creating release $V"
+            gh release create $V --title "HWID Spoofer $V" --notes $notes $zip $exe
+          }
+          if ($LASTEXITCODE -ne 0) { Write-Error "Release step failed"; exit 1 }

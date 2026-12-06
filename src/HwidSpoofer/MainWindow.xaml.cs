@@ -2,7 +2,6 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Documents;
 using HwidSpoofer.Models;
 using HwidSpoofer.Services;
 
@@ -29,10 +28,11 @@ namespace HwidSpoofer
         private void LoadEntries()
         {
             _entries.Clear();
+            EntriesControl.ItemsSource = _entries;
+
             foreach (var entry in _hwidService.GetDefaultEntries())
             {
                 entry.CurrentValue = _hwidService.ReadValue(entry);
-                EntriesControl.ItemsSource = _entries;
                 _entries.Add(entry);
             }
         }
@@ -48,16 +48,16 @@ namespace HwidSpoofer
         }
 
         /// <summary>
-        /// تغییر یک شناسه به‌صورت تکی (دکمه ⚡ کنار هر آیتم).
+        /// تغییر یک شناسه به‌صورت تکی (دکمه کنار هر آیتم).
         /// </summary>
         private void SpoofEntry_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button { Tag: HwidEntry entry }) return;
+            if (sender is not System.Windows.Controls.Button { Tag: HwidEntry entry }) return;
 
-            // بکاپ خودکار قبل از اولین تغییر هر شناسه
+            // ذخیره مقدار خام اصلی قبل از اولین تغییر (برای بازگردانی)
             if (!entry.IsSpoofed && string.IsNullOrEmpty(entry.OriginalValue))
             {
-                entry.OriginalValue = _hwidService.ReadValue(entry);
+                entry.OriginalValue = _hwidService.ReadRaw(entry);
             }
 
             var newValue = _hwidService.GenerateRandom(entry);
@@ -67,11 +67,11 @@ namespace HwidSpoofer
                 entry.IsSpoofed = true;
                 _backupService.Save(_entries);
                 UpdateBackupStatus();
-                Log($"✔ {entry.TechnicalName} تغییر کرد → {newValue}");
+                Log($"[OK] {entry.TechnicalName} changed -> {newValue}");
             }
             else
             {
-                Log($"✖ خطا در نوشتن {entry.TechnicalName}");
+                Log($"[FAIL] {entry.TechnicalName} write failed");
                 MessageBox.Show("نوشتن در رجیستری با خطا مواجه شد. مطمئن شوید برنامه با دسترسی Administrator اجرا شده است.",
                     "خطا", MessageBoxButton.OK, MessageBoxImage.Error);
             }
@@ -95,7 +95,7 @@ namespace HwidSpoofer
             foreach (var entry in _entries)
             {
                 if (!entry.IsSpoofed && string.IsNullOrEmpty(entry.OriginalValue))
-                    entry.OriginalValue = _hwidService.ReadValue(entry);
+                    entry.OriginalValue = _hwidService.ReadRaw(entry);
 
                 var newValue = _hwidService.GenerateRandom(entry);
                 if (_hwidService.WriteValue(entry, newValue))
@@ -103,12 +103,12 @@ namespace HwidSpoofer
                     entry.CurrentValue = _hwidService.ReadValue(entry);
                     entry.IsSpoofed = true;
                     success++;
-                    Log($"✔ {entry.TechnicalName} → {newValue}");
+                    Log($"[OK] {entry.TechnicalName} -> {newValue}");
                 }
                 else
                 {
                     failed++;
-                    Log($"✖ شکست در {entry.TechnicalName}");
+                    Log($"[FAIL] {entry.TechnicalName}");
                 }
             }
 
@@ -122,13 +122,13 @@ namespace HwidSpoofer
         }
 
         /// <summary>
-        /// بکاپ‌گیری دستی از وضعیت فعلی.
+        /// بکاپ‌گیری دستی از مقادیر اصلی.
         /// </summary>
         private void Backup_Click(object sender, RoutedEventArgs e)
         {
             _backupService.Save(_entries);
             UpdateBackupStatus();
-            Log("💾 بکاپ دستی ذخیره شد.");
+            Log("[BACKUP] Manual backup saved");
             MessageBox.Show("بکاپ با موفقیت ذخیره شد.", "بکاپ", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -166,7 +166,7 @@ namespace HwidSpoofer
                     entry.OriginalValue = snapshot.Value;
                     entry.IsSpoofed = false;
                     restored++;
-                    Log($"↩ بازگردانی {entry.TechnicalName} انجام شد.");
+                    Log($"[RESTORE] {entry.TechnicalName} restored");
                 }
             }
 
@@ -185,7 +185,7 @@ namespace HwidSpoofer
             {
                 entry.CurrentValue = _hwidService.ReadValue(entry);
             }
-            Log("🔄 مقادیر بروزرسانی شدند.");
+            Log("[REFRESH] Values updated from registry");
         }
 
         /// <summary>
@@ -193,15 +193,15 @@ namespace HwidSpoofer
         /// </summary>
         private void CopyValue_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button { Tag: HwidEntry entry }) return;
+            if (sender is not System.Windows.Controls.Button { Tag: HwidEntry entry }) return;
             try
             {
                 Clipboard.SetText(entry.CurrentValue);
-                Log($"📋 مقدار {entry.TechnicalName} کپی شد.");
+                Log($"[COPY] {entry.TechnicalName} copied");
             }
             catch (Exception ex)
             {
-                Log($"✖ خطا در کپی: {ex.Message}");
+                Log($"[FAIL] Copy error: {ex.Message}");
             }
         }
 

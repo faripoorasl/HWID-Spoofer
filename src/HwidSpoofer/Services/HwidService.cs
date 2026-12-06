@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Security;
 using Microsoft.Win32;
 using HwidSpoofer.Models;
 
@@ -8,7 +7,7 @@ namespace HwidSpoofer.Services
 {
     /// <summary>
     /// سرویس اصلی خواندن و نوشتن شناسه‌های سخت‌افزاری در رجیستری ویندوز.
-    /// تمام عملیات روی HKLM انجام می‌شود و نیازمند اجرای elevated (Administrator) است.
+    /// تمام عملیات روی HKLM/HKCU انجام می‌شود و نیازمند اجرای elevated (Administrator) است.
     /// </summary>
     public class HwidService
     {
@@ -19,7 +18,7 @@ namespace HwidSpoofer.Services
         /// </summary>
         public List<HwidEntry> GetDefaultEntries()
         {
-            var entries = new List<HwidEntry>
+            return new List<HwidEntry>
             {
                 new()
                 {
@@ -55,94 +54,107 @@ namespace HwidSpoofer.Services
                 },
                 new()
                 {
-                    DisplayName = "شناسه محصول (کاربر)",
+                    DisplayName = "شناسه محصول (سطح کاربر)",
                     TechnicalName = "ProductId (HKCU)",
-                    KeyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+                    KeyPath = @"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
                     ValueName = "ProductId",
-                    Kind = "REG_SZ",
+                    Kind = "REG_SZ"
                 }
             };
-
-            // مسیر HKCU برای شناسه آخر
-            entries[4].KeyPath = "HKCU\\" + entries[4].KeyPath;
-
-            return entries;
         }
 
         /// <summary>
-        /// خواندن مقدار فعلی از رجیستری.
+        /// خواندن مقدار خام از رجیستری (برای بکاپ و بازگردانی - بدون قالب‌بندی).
         /// </summary>
-        public string ReadValue(HwidEntry entry)
+        public string ReadRaw(HwidEntry entry)
         {
             try
             {
                 var (hive, path) = ResolveHive(entry.KeyPath);
-                using var key = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64)
-                    .OpenSubKey(path, writable: false);
-                if (key == null) return "(کلید یافت نشد)";
-
-                var value = key.GetValue(entry.ValueName);
-                if (value == null) return "(مقدار یافت نشد)";
-
-                if (entry.Kind == "REG_DWORD" && value is int dword)
+                using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                using (var key = baseKey.OpenSubKey(path, writable: false))
                 {
-                    // نمایش به‌صورت Unix timestamp
-                    var date = DateTimeOffset.FromUnixTimeSeconds(dword).ToLocalTime();
-                    return $"{dword}  ({date:yyyy-MM-dd HH:mm:ss})";
-                }
+                    if (key == null) return "";
+                    var value = key.GetValue(entry.ValueName);
+                    if (value == null) return "";
 
-                return value.ToString() ?? "(خالی)";
+                    if (entry.Kind == "REG_DWORD" && value is int dword)
+                        return dword.ToString();
+
+                    return value.ToString() ?? "";
+                }
             }
-            catch (Exception ex)
+            catch
             {
-                return "(خطا: " + ex.Message + ")";
+                return "";
             }
         }
 
         /// <summary>
-        /// نوشتن مقدار خام در رجیستری.
+        /// قالب‌بندی مقدار خام برای نمایش در UI.
+        /// </summary>
+        public static string FormatDisplay(HwidEntry entry, string raw)
+        {
+            if (string.IsNullOrEmpty(raw))
+                return "(یافت نشد)";
+
+            if (entry.Kind == "REG_DWORD" && long.TryParse(raw, out var ts) && ts > 0)
+            {
+                var date = DateTimeOffset.FromUnixTimeSeconds(ts).ToLocalTime();
+                return $"{raw}  ({date:yyyy-MM-dd HH:mm:ss})";
+            }
+
+            return raw;
+        }
+
+        /// <summary>
+        /// خواندن مقدار فعلی به‌صورت قالب‌بندی‌شده برای نمایش.
+        /// </summary>
+        public string ReadValue(HwidEntry entry) => FormatDisplay(entry, ReadRaw(entry));
+
+        /// <summary>
+        /// نوشتن مقدار در رجیستری. برای REG_DWORD مقدار ورودی باید عدد باشد.
         /// </summary>
         public bool WriteValue(HwidEntry entry, string newValue)
         {
             try
             {
                 var (hive, path) = ResolveHive(entry.KeyPath);
-                using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
-                using var key = baseKey.OpenSubKey(path, writable: true);
-                if (key == null) return false;
+                using (var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                using (var key = baseKey.OpenSubKey(path, writable: true))
+                {
+                    if (key == null) return false;
 
-                if (entry.Kind == "REG_DWORD")
-                {
-                    // تبدیل مقدار متنی به int (برای InstallDate)
-                    var numeric = long.Parse(newValue);
-                    key.SetValue(entry.ValueName, unchecked((int)numeric), RegistryValueKind.DWord);
+                    if (entry.Kind == "REG_DWORD")
+                    {
+                        if (!long.TryParse(newValue, out var numeric))
+                            return false;
+                        key.SetValue(entry.ValueName, unchecked((int)numeric), RegistryValueKind.DWord);
+                    }
+                    else
+                    {
+                        key.SetValue(entry.ValueName, newValue, RegistryValueKind.String);
+                    }
+                    return true;
                 }
-                else
-                {
-                    key.SetValue(entry.ValueName, newValue, RegistryValueKind.String);
-                }
-                return true;
             }
-            catch (Exception)
+            catch
             {
                 return false;
             }
         }
 
         /// <summary>
-        /// تولید یک مقدار تصادفی جدید برای هر شناسه.
+        /// تولید یک مقدار تصادفی جدید متناسب با نوع هر شناسه.
         /// </summary>
-        public string GenerateRandom(HwidEntry entry)
+        public string GenerateRandom(HwidEntry entry) => entry.ValueName switch
         {
-            return entry.TechnicalName switch
-            {
-                "MachineGuid" => _generator.RandomGuid(),
-                "ComputerName" => _generator.RandomComputerName(),
-                "InstallDate" => _generator.RandomInstallDate(),
-                "ProductId" => _generator.RandomProductId(),
-                _ => _generator.RandomHex(32)
-            };
-        }
+            "MachineGuid"  => _generator.RandomGuid(),
+            "ComputerName" => _generator.RandomComputerName(),
+            "InstallDate"  => _generator.RandomInstallDate(),
+            "ProductId"    => _generator.RandomProductId(),
+            _              => _generator.RandomHex(32)
+        };
 
         /// <summary>
         /// تبدیل مسیر متنی رجیستری به hive و subkey.
@@ -155,7 +167,7 @@ namespace HwidSpoofer.Services
             if (keyPath.StartsWith("HKLM\\", StringComparison.OrdinalIgnoreCase))
                 return (RegistryHive.LocalMachine, keyPath.Substring(5));
 
-            // مسیرهای پیش‌فرض بدون prefix روی HKLM هستند
+            // مسیرهای بدون prefix روی HKLM هستند
             return (RegistryHive.LocalMachine, keyPath);
         }
     }

@@ -19,7 +19,19 @@
 - **بازگردانی یک‌کلیکی**: Restore همه شناسه‌ها به مقادیر اصلی
 - **تولید تصادفی قوی**: استفاده از `RNGCryptoServiceProvider` برای مقادیر واقع‌نما
 - **رابط فارسی RTL**: تم تیره مدرن با پنل گزارش لحظه‌ای
-- **CI/CD**: بیلد خودکار با GitHub Actions روی هر push
+- **دو نوع خروجی**: پرتابل (ZIP تک‌فایل) و نصب‌کننده (Setup.exe با Inno Setup)
+- **CI/CD کامل**: بیلد + انتشار Release خودکار با GitHub Actions
+
+## ⬇ دانلود خروجی آماده
+
+خروجی‌های آماده در صفحه [Releases](https://github.com/faripoorasl/HWID-Spoofer/releases) موجود است:
+
+| فایل | نوع | روش استفاده |
+|---|---|---|
+| `HwidSpoofer-Portable-win-x64.zip` | پرتابل | استخراج کنید و `HwidSpoofer.exe` را اجرا کنید |
+| `HwidSpoofer-Setup-win-x64.exe` | نصب‌کننده | اجرا کنید و مراحل ویزارد را دنبال کنید |
+
+هر دو نسخه **self-contained** هستند (نیازی به نصب NET. ندارند) و به‌صورت کامل توسط ورک‌فلو گیت‌هاب ساخته می‌شوند.
 
 ## 📋 شناسه‌های پشتیبانی‌شده
 
@@ -31,7 +43,9 @@
 | ProductId (User) | `HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion` | REG_SZ |
 | InstallDate | `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` | REG_DWORD |
 
-## 🔧 ساخت و اجرا
+## 🔧 ساخت و اجرا (برای توسعه‌دهندگان)
+
+> برای استفاده عادی فقط فایل‌های [Releases](https://github.com/faripoorasl/HWID-Spoofer/releases) را دانلود کنید — نیازی به این بخش نیست.
 
 ### پیش‌نیازها
 - Windows 10 یا بالاتر
@@ -59,11 +73,12 @@ dotnet publish src\HwidSpoofer -c Release -r win-x64 --self-contained true `
 
 ## 🚀 نحوه استفاده
 
-1. برنامه را با دسترسی **Administrator** اجرا کنید (به‌صورت خودکار درخواست UAC نمایش داده می‌شود)
-2. لیست شناسه‌ها با مقدار فعلی نمایش داده می‌شود
-3. برای تغییر تکی، دکمه **⚡ تغییر** کنار هر آیتم را بزنید؛ برای همه، دکمه **⚡ تغییر همه**
-4. برای بازگشت به مقادیر اصلی، دکمه **↩ بازگردانی بکاپ** را بزنید
-5. برای اعمال تغییرات روی برخی برنامه‌ها ممکن است **ری‌استارت سیستم** لازم باشد
+1. **نسخه پرتابل**: فایل ZIP را استخراج کنید و `HwidSpoofer.exe` را اجرا کنید، یا **نصب‌کننده**: `HwidSpoofer-Setup-win-x64.exe` را اجرا کنید
+2. برنامه با دسترسی **Administrator** اجرا می‌شود (به‌صورت خودکار درخواست UAC نمایش داده می‌شود)
+3. لیست شناسه‌ها با مقدار فعلی نمایش داده می‌شود
+4. برای تغییر تکی، دکمه **⚡ تغییر** کنار هر آیتم را بزنید؛ برای همه، دکمه **⚡ تغییر همه**
+5. برای بازگشت به مقادیر اصلی، دکمه **↩ بازگردانی بکاپ** را بزنید
+6. برای اعمال تغییرات روی برخی برنامه‌ها ممکن است **ری‌استارت سیستم** لازم باشد
 
 ## 📁 ساختار پروژه
 
@@ -81,9 +96,21 @@ HWID-Spoofer/
 │       ├── HwidService.cs        # خواندن/نوشتن رجیستری
 │       ├── BackupService.cs      # بکاپ/بازگردانی JSON
 │       └── RandomValueGenerator.cs # تولید مقادیر تصادفی
+├── installer/
+│   └── HwidSpoofer.iss          # اسکریپت Inno Setup برای نصب‌کننده
 └── .github/workflows/
-    └── build.yml                 # CI بیلد خودکار
+    └── build.yml                # CI/CD: بیلد + پرتابل + نصب‌کننده + Release
 ```
+
+## 🤖 ورک‌فلوی گیت‌هاب
+
+ورک‌فلو `Build & Release` در سه حالت اجرا می‌شود:
+
+1. **روی هر push به main**: بیلد کامل + آپلود Artifact در تب Actions
+2. **اجرای دستی (workflow_dispatch)**: بیلد کامل + ساخت Release با فایل‌های پرتابل و نصب‌کننده
+3. نسخه Release: از ورودی `version` (مثل `v1.0.0`) یا به‌صورت خودکار `v1.0.<run_number>`
+
+مراحل ورک‌فلو: restore → build → publish تک‌فایل self-contained → ساخت ZIP پرتابل → نصب Inno Setup → کامپایل Setup.exe → انتشار Release
 
 ## 🔒 نکات امنیتی
 
