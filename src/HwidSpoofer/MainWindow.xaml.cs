@@ -293,6 +293,9 @@ namespace HwidSpoofer
             }
         }
 
+        /// <summary>بستن پنجره اصلی (خروج از برنامه)</summary>
+        private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
         /// <summary>
         /// بروزرسانی برچسب وضعیت بکاپ در سربرگ.
         /// </summary>
