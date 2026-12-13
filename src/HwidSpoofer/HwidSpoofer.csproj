@@ -10,18 +10,21 @@
     <RootNamespace>HwidSpoofer</RootNamespace>
     <AssemblyName>HwidSpoofer</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
     <Authors>faripoorasl</Authors>
     <Product>HWID Spoofer</Product>
-    <Description>ابزار تغییر شناسه سخت‌افزاری مجازی (HWID) در سطح رجیستری ویندوز</Description>
+    <Description>Bilingual (EN/FA) WPF tool for virtual hardware ID (HWID) spoofing at registry level</Description>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
-    <SatelliteResourceLanguages>fa;en</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Assets\**" />
-    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- آیکون برنامه: هم برای فایل exe و هم برای نمایش در title bar -->
+    <Resource Include="Assets\icon.ico"/>
+    <Resource Include="Assets\icon.png"/>
+    <None Remove="Assets\icon_raw.png"/>
   </ItemGroup>
 
 </Project>

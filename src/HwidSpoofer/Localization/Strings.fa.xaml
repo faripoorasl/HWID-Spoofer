@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ===================== عمومی ===================== -->
+    <sys:String x:Key="Str_AppTitle">HWID Spoofer</sys:String>
+    <sys:String x:Key="Str_AppSubtitle">تغییر مجازی شناسه‌های سخت‌افزاری — در سطح رجیستری</sys:String>
+    <sys:String x:Key="Str_StatusAdmin">اجرای Administrator</sys:String>
+    <sys:String x:Key="Str_BackupPrefix">بکاپ:</sys:String>
+    <sys:String x:Key="Str_Hint">قبل از هر تغییر، بکاپ خودکار از مقادیر اصلی گرفته می‌شود. برای بازگشت در هر لحظه از دکمه بازگردانی استفاده کنید.</sys:String>
+    <sys:String x:Key="Str_LanguageToggle">English</sys:String>
+
+    <!-- ===================== شناسه‌ها ===================== -->
+    <sys:String x:Key="Str_Entry_MachineGuid">شناسه یکتای سیستم</sys:String>
+    <sys:String x:Key="Str_Entry_ComputerName">نام کامپیوتر</sys:String>
+    <sys:String x:Key="Str_Entry_ProductId">شناسه محصول ویندوز</sys:String>
+    <sys:String x:Key="Str_Entry_InstallDate">تاریخ نصب ویندوز</sys:String>
+    <sys:String x:Key="Str_Entry_ProductIdUser">شناسه محصول (سطح کاربر)</sys:String>
+
+    <sys:String x:Key="Str_LabelCurrentValue">مقدار فعلی</sys:String>
+    <sys:String x:Key="Str_StatusOriginal">اصلی</sys:String>
+    <sys:String x:Key="Str_StatusSpoofed">تغییر یافته</sys:String>
+
+    <!-- ===================== دکمه‌ها ===================== -->
+    <sys:String x:Key="Str_BtnCopy">کپی</sys:String>
+    <sys:String x:Key="Str_BtnSpoof">تغییر</sys:String>
+    <sys:String x:Key="Str_BtnSpoofAll">تغییر همه</sys:String>
+    <sys:String x:Key="Str_BtnBackup">بکاپ‌گیری</sys:String>
+    <sys:String x:Key="Str_BtnRestore">بازگردانی</sys:String>
+    <sys:String x:Key="Str_BtnRefresh">بروزرسانی</sys:String>
+    <sys:String x:Key="Str_BtnExit">خروج</sys:String>
+    <sys:String x:Key="Str_LogTitle">گزارش عملیات</sys:String>
+
+    <!-- ===================== پیام‌های گزارش ===================== -->
+    <sys:String x:Key="Str_LogSpoofed">[OK] {0} تغییر کرد ← {1}</sys:String>
+    <sys:String x:Key="Str_LogFailWrite">[FAIL] نوشتن {0} ناموفق بود</sys:String>
+    <sys:String x:Key="Str_LogCopied">[COPY] مقدار {0} کپی شد</sys:String>
+    <sys:String x:Key="Str_LogCopyError">[FAIL] خطا در کپی: {0}</sys:String>
+    <sys:String x:Key="Str_LogRestore">[RESTORE] {0} بازگردانی شد</sys:String>
+    <sys:String x:Key="Str_LogRefresh">[REFRESH] مقادیر از رجیستری بروزرسانی شد</sys:String>
+    <sys:String x:Key="Str_LogBackup">[BACKUP] بکاپ دستی ذخیره شد</sys:String>
+
+    <!-- ===================== دیالوگ‌ها ===================== -->
+    <sys:String x:Key="Str_DlgInfoTitle">HWID Spoofer</sys:String>
+    <sys:String x:Key="Str_DlgSpoofAllTitle">تغییر همه شناسه‌ها</sys:String>
+    <sys:String x:Key="Str_DlgSpoofAllBody">همه شناسه‌های سخت‌افزاری با مقادیر تصادفی جدید جایگزین خواهند شد.
+
+مقادیر اصلی به‌صورت خودکار در فایل بکاپ ذخیره می‌شوند.
+
+آیا مطمئن هستید؟</sys:String>
+    <sys:String x:Key="Str_DlgResultBody">عملیات تمام شد. موفق: {0} / ناموفق: {1}</sys:String>
+    <sys:String x:Key="Str_DlgRestoreTitle">بازگردانی بکاپ</sys:String>
+    <sys:String x:Key="Str_DlgRestoreBody">بکاپ تاریخ {0} یافت شد.
+
+مقادیر اصلی به رجیستری بازگردانی خواهند شد.
+
+آیا مطمئن هستید؟</sys:String>
+    <sys:String x:Key="Str_DlgNoBackup">هیچ فایل بکاپی یافت نشد.</sys:String>
+    <sys:String x:Key="Str_DlgBackupSaved">بکاپ با موفقیت ذخیره شد.</sys:String>
+    <sys:String x:Key="Str_DlgWriteError">نوشتن در رجیستری ناموفق بود. مطمئن شوید برنامه با دسترسی Administrator اجرا می‌شود.</sys:String>
+    <sys:String x:Key="Str_DlgRestoredBody">تعداد {0} مقدار با موفقیت بازگردانی شد.</sys:String>
+
+</ResourceDictionary>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -13,21 +14,35 @@ namespace HwidSpoofer.Models
         private string _currentValue = "";
         private bool _isSpoofed;
         private string _originalValue = "";
+        private string _displayName = "";
 
-        public string DisplayName { get; set; } = "";
+        /// <summary>نام نمایشی (متناسب با زبان فعال)</summary>
+        public string DisplayName
+        {
+            get => _displayName;
+            set { _displayName = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>نام انگلیسی/فنی</summary>
         public string TechnicalName { get; set; } = "";
+
+        /// <summary>مسیر کلید رجیستری</summary>
         public string KeyPath { get; set; } = "";
+
+        /// <summary>نام مقدار داخل کلید</summary>
         public string ValueName { get; set; } = "";
+
+        /// <summary>نوع مقدار رجیستری (REG_SZ, REG_DWORD, ...)</summary>
         public string Kind { get; set; } = "REG_SZ";
 
-        /// <summary>مقدار اصلی (قبل از هر تغییر) - برای بازگردانی</summary>
+        /// <summary>مقدار خام اصلی (قبل از هر تغییر) - برای بازگردانی</summary>
         public string OriginalValue
         {
             get => _originalValue;
             set { _originalValue = value; OnPropertyChanged(); }
         }
 
-        /// <summary>مقدار فعلی (بعد از تغییر)</summary>
+        /// <summary>مقدار فعلی (قالب‌بندی‌شده برای نمایش)</summary>
         public string CurrentValue
         {
             get => _currentValue;
@@ -38,20 +53,8 @@ namespace HwidSpoofer.Models
         public bool IsSpoofed
         {
             get => _isSpoofed;
-            set
-            {
-                _isSpoofed = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(StatusText));
-                OnPropertyChanged(nameof(StatusColor));
-            }
+            set { _isSpoofed = value; OnPropertyChanged(); }
         }
-
-        /// <summary>وضعیت نمایش</summary>
-        public string StatusText => IsSpoofed ? "● تغییر یافته" : "● اصلی";
-
-        /// <summary>رنگ وضعیت برای UI</summary>
-        public string StatusColor => IsSpoofed ? "#F59E0B" : "#10B981";
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -76,7 +79,7 @@ namespace HwidSpoofer.Models
     public class BackupData
     {
         public DateTime CreatedAt { get; set; }
-        public string AppVersion { get; set; } = "1.0.0";
+        public string AppVersion { get; set; } = "1.1.0";
         public List<RegistryValueSnapshot> Values { get; set; } = new();
     }
 }

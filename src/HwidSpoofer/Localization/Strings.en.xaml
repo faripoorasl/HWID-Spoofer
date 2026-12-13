@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ===================== General ===================== -->
+    <sys:String x:Key="Str_AppTitle">HWID Spoofer</sys:String>
+    <sys:String x:Key="Str_AppSubtitle">Virtual hardware ID changer — registry level</sys:String>
+    <sys:String x:Key="Str_StatusAdmin">Running as Administrator</sys:String>
+    <sys:String x:Key="Str_BackupPrefix">Backup:</sys:String>
+    <sys:String x:Key="Str_Hint">An automatic backup of the original values is taken before every change. Use the Restore button to roll back at any time.</sys:String>
+    <sys:String x:Key="Str_LanguageToggle">فارسی</sys:String>
+
+    <!-- ===================== Entries ===================== -->
+    <sys:String x:Key="Str_Entry_MachineGuid">System Unique ID</sys:String>
+    <sys:String x:Key="Str_Entry_ComputerName">Computer Name</sys:String>
+    <sys:String x:Key="Str_Entry_ProductId">Windows Product ID</sys:String>
+    <sys:String x:Key="Str_Entry_InstallDate">Windows Install Date</sys:String>
+    <sys:String x:Key="Str_Entry_ProductIdUser">Product ID (User Level)</sys:String>
+
+    <sys:String x:Key="Str_LabelCurrentValue">CURRENT VALUE</sys:String>
+    <sys:String x:Key="Str_StatusOriginal">Original</sys:String>
+    <sys:String x:Key="Str_StatusSpoofed">Spoofed</sys:String>
+
+    <!-- ===================== Buttons ===================== -->
+    <sys:String x:Key="Str_BtnCopy">Copy</sys:String>
+    <sys:String x:Key="Str_BtnSpoof">Spoof</sys:String>
+    <sys:String x:Key="Str_BtnSpoofAll">Spoof All</sys:String>
+    <sys:String x:Key="Str_BtnBackup">Backup</sys:String>
+    <sys:String x:Key="Str_BtnRestore">Restore</sys:String>
+    <sys:String x:Key="Str_BtnRefresh">Refresh</sys:String>
+    <sys:String x:Key="Str_BtnExit">Exit</sys:String>
+    <sys:String x:Key="Str_LogTitle">Activity Log</sys:String>
+
+    <!-- ===================== Log messages ===================== -->
+    <sys:String x:Key="Str_LogSpoofed">[OK] {0} changed -> {1}</sys:String>
+    <sys:String x:Key="Str_LogFailWrite">[FAIL] {0} write failed</sys:String>
+    <sys:String x:Key="Str_LogCopied">[COPY] {0} copied to clipboard</sys:String>
+    <sys:String x:Key="Str_LogCopyError">[FAIL] Copy error: {0}</sys:String>
+    <sys:String x:Key="Str_LogRestore">[RESTORE] {0} restored</sys:String>
+    <sys:String x:Key="Str_LogRefresh">[REFRESH] Values reloaded from registry</sys:String>
+    <sys:String x:Key="Str_LogBackup">[BACKUP] Manual backup saved</sys:String>
+
+    <!-- ===================== Dialogs ===================== -->
+    <sys:String x:Key="Str_DlgInfoTitle">HWID Spoofer</sys:String>
+    <sys:String x:Key="Str_DlgSpoofAllTitle">Spoof All IDs</sys:String>
+    <sys:String x:Key="Str_DlgSpoofAllBody">All hardware identifiers will be replaced with new random values.
+
+The original values are automatically saved to a backup file.
+
+Are you sure you want to continue?</sys:String>
+    <sys:String x:Key="Str_DlgResultBody">Operation finished. Success: {0} / Failed: {1}</sys:String>
+    <sys:String x:Key="Str_DlgRestoreTitle">Restore Backup</sys:String>
+    <sys:String x:Key="Str_DlgRestoreBody">Backup from {0} was found.
+
+The original values will be written back to the registry.
+
+Are you sure you want to continue?</sys:String>
+    <sys:String x:Key="Str_DlgNoBackup">No backup file was found.</sys:String>
+    <sys:String x:Key="Str_DlgBackupSaved">Backup saved successfully.</sys:String>
+    <sys:String x:Key="Str_DlgWriteError">Writing to the registry failed. Make sure the program is running with Administrator rights.</sys:String>
+    <sys:String x:Key="Str_DlgRestoredBody">{0} value(s) were restored successfully.</sys:String>
+
+</ResourceDictionary>

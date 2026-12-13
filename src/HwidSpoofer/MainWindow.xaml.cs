@@ -2,13 +2,14 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Shell;
 using HwidSpoofer.Models;
 using HwidSpoofer.Services;
 
 namespace HwidSpoofer
 {
     /// <summary>
-    /// پنجره اصلی برنامه - مدیریت رابط کاربری و عملیات spoofing.
+    /// پنجره اصلی برنامه - رابط کاربری دوزبانه (انگلیسی/فارسی) و عملیات spoofing.
     /// </summary>
     public partial class MainWindow : Window
     {
@@ -19,8 +20,58 @@ namespace HwidSpoofer
         public MainWindow()
         {
             InitializeComponent();
+
+            FlowDirection = Localization.Direction;
+            Localization.LanguageChanged += OnLanguageChanged;
+
+            StateChanged += OnStateChanged;
+            Loaded += (_, _) => OnStateChanged(this, EventArgs.Empty);
+
             LoadEntries();
+            UpdateBackupStatus();
         }
+
+        // ==================== Language ====================
+
+        /// <summary>
+        /// تغییر زبان رابط کاربری بین انگلیسی و فارسی.
+        /// </summary>
+        private void ToggleLanguage_Click(object sender, RoutedEventArgs e)
+        {
+            Localization.SetLanguage(Localization.Current == "en" ? "fa" : "en");
+        }
+
+        /// <summary>
+        /// اعمال جهت چیدمان و بروزرسانی نام‌ها بعد از تغییر زبان.
+        /// </summary>
+        private void OnLanguageChanged()
+        {
+            FlowDirection = Localization.Direction;
+            ApplyLocalizedDisplayNames();
+            UpdateBackupStatus();
+        }
+
+        // ==================== Title bar ====================
+
+        private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+        private void MaximizeRestore_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+        /// <summary>
+        /// اصلاح حاشیه هنگام maximize و تغییر آیکون دکمه.
+        /// </summary>
+        private void OnStateChanged(object? sender, EventArgs e)
+        {
+            RootBorder.Padding = WindowState == WindowState.Maximized ? new Thickness(8) : new Thickness(0);
+            MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+        }
+
+        // ==================== Entries ====================
 
         /// <summary>
         /// بارگذاری لیست شناسه‌ها و خواندن مقادیر فعلی از رجیستری.
@@ -32,9 +83,33 @@ namespace HwidSpoofer
 
             foreach (var entry in _hwidService.GetDefaultEntries())
             {
+                ApplyLocalizedDisplayName(entry);
                 entry.CurrentValue = _hwidService.ReadValue(entry);
                 _entries.Add(entry);
             }
+        }
+
+        /// <summary>
+        /// تنظیم نام نمایشی هر شناسه بر اساس زبان فعلی.
+        /// </summary>
+        private void ApplyLocalizedDisplayName(HwidEntry entry)
+        {
+            entry.DisplayName = entry.KeyPath.StartsWith("HKCU", StringComparison.OrdinalIgnoreCase)
+                ? Localization.T("Str_Entry_ProductIdUser")
+                : entry.ValueName switch
+                {
+                    "MachineGuid"  => Localization.T("Str_Entry_MachineGuid"),
+                    "ComputerName" => Localization.T("Str_Entry_ComputerName"),
+                    "ProductId"    => Localization.T("Str_Entry_ProductId"),
+                    "InstallDate"  => Localization.T("Str_Entry_InstallDate"),
+                    _              => entry.TechnicalName
+                };
+        }
+
+        private void ApplyLocalizedDisplayNames()
+        {
+            foreach (var entry in _entries)
+                ApplyLocalizedDisplayName(entry);
         }
 
         /// <summary>
@@ -47,8 +122,10 @@ namespace HwidSpoofer
             LogTextBox.ScrollToEnd();
         }
 
+        // ==================== Spoof actions ====================
+
         /// <summary>
-        /// تغییر یک شناسه به‌صورت تکی (دکمه کنار هر آیتم).
+        /// تغییر یک شناسه به‌صورت تکی.
         /// </summary>
         private void SpoofEntry_Click(object sender, RoutedEventArgs e)
         {
@@ -67,13 +144,14 @@ namespace HwidSpoofer
                 entry.IsSpoofed = true;
                 _backupService.Save(_entries);
                 UpdateBackupStatus();
-                Log($"[OK] {entry.TechnicalName} changed -> {newValue}");
+                Log(string.Format(Localization.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
             }
             else
             {
-                Log($"[FAIL] {entry.TechnicalName} write failed");
-                MessageBox.Show("نوشتن در رجیستری با خطا مواجه شد. مطمئن شوید برنامه با دسترسی Administrator اجرا شده است.",
-                    "خطا", MessageBoxButton.OK, MessageBoxImage.Error);
+                Log(string.Format(Localization.T("Str_LogFailWrite"), entry.TechnicalName));
+                MessageBox.Show(Localization.T("Str_DlgWriteError"),
+                    Localization.T("Str_DlgInfoTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -83,9 +161,8 @@ namespace HwidSpoofer
         private void SpoofAll_Click(object sender, RoutedEventArgs e)
         {
             var confirm = MessageBox.Show(
-                "همه شناسه‌های سخت‌افزاری به مقادیر تصادفی جدید تغییر خواهند کرد.\n" +
-                "مقادیر اصلی به‌صورت خودکار در بکاپ ذخیره می‌شوند.\n\nآیا مطمئن هستید؟",
-                "تغییر همه شناسه‌ها",
+                Localization.T("Str_DlgSpoofAllBody"),
+                Localization.T("Str_DlgSpoofAllTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -103,12 +180,12 @@ namespace HwidSpoofer
                     entry.CurrentValue = _hwidService.ReadValue(entry);
                     entry.IsSpoofed = true;
                     success++;
-                    Log($"[OK] {entry.TechnicalName} -> {newValue}");
+                    Log(string.Format(Localization.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
                 }
                 else
                 {
                     failed++;
-                    Log($"[FAIL] {entry.TechnicalName}");
+                    Log(string.Format(Localization.T("Str_LogFailWrite"), entry.TechnicalName));
                 }
             }
 
@@ -116,10 +193,13 @@ namespace HwidSpoofer
             UpdateBackupStatus();
 
             MessageBox.Show(
-                $"عملیات تمام شد.\nموفق: {success} / ناموفق: {failed}",
-                "نتیجه", MessageBoxButton.OK,
+                string.Format(Localization.T("Str_DlgResultBody"), success, failed),
+                Localization.T("Str_DlgInfoTitle"),
+                MessageBoxButton.OK,
                 failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
+
+        // ==================== Backup / Restore ====================
 
         /// <summary>
         /// بکاپ‌گیری دستی از مقادیر اصلی.
@@ -128,8 +208,10 @@ namespace HwidSpoofer
         {
             _backupService.Save(_entries);
             UpdateBackupStatus();
-            Log("[BACKUP] Manual backup saved");
-            MessageBox.Show("بکاپ با موفقیت ذخیره شد.", "بکاپ", MessageBoxButton.OK, MessageBoxImage.Information);
+            Log(Localization.T("Str_LogBackup"));
+            MessageBox.Show(Localization.T("Str_DlgBackupSaved"),
+                Localization.T("Str_DlgInfoTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         /// <summary>
@@ -140,14 +222,15 @@ namespace HwidSpoofer
             var data = _backupService.Load();
             if (data == null)
             {
-                MessageBox.Show("هیچ فایل بکاپی یافت نشد.", "بازگردانی", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Localization.T("Str_DlgNoBackup"),
+                    Localization.T("Str_DlgRestoreTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var confirm = MessageBox.Show(
-                $"بکاپ تاریخ {data.CreatedAt:yyyy-MM-dd HH:mm:ss} یافت شد.\n" +
-                "مقادیر اصلی به رجیستری بازگردانی خواهند شد.\n\nآیا مطمئن هستید؟",
-                "بازگردانی بکاپ",
+                string.Format(Localization.T("Str_DlgRestoreBody"), data.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")),
+                Localization.T("Str_DlgRestoreTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -166,15 +249,20 @@ namespace HwidSpoofer
                     entry.OriginalValue = snapshot.Value;
                     entry.IsSpoofed = false;
                     restored++;
-                    Log($"[RESTORE] {entry.TechnicalName} restored");
+                    Log(string.Format(Localization.T("Str_LogRestore"), entry.TechnicalName));
                 }
             }
 
             _backupService.DeleteBackup();
             UpdateBackupStatus();
 
-            MessageBox.Show($"{restored} مقدار بازگردانی شد.", "بازگردانی", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                string.Format(Localization.T("Str_DlgRestoredBody"), restored),
+                Localization.T("Str_DlgRestoreTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
+
+        // ==================== Utilities ====================
 
         /// <summary>
         /// بروزرسانی مقادیر نمایش‌داده‌شده از رجیستری.
@@ -185,7 +273,7 @@ namespace HwidSpoofer
             {
                 entry.CurrentValue = _hwidService.ReadValue(entry);
             }
-            Log("[REFRESH] Values updated from registry");
+            Log(Localization.T("Str_LogRefresh"));
         }
 
         /// <summary>
@@ -197,16 +285,13 @@ namespace HwidSpoofer
             try
             {
                 Clipboard.SetText(entry.CurrentValue);
-                Log($"[COPY] {entry.TechnicalName} copied");
+                Log(string.Format(Localization.T("Str_LogCopied"), entry.TechnicalName));
             }
             catch (Exception ex)
             {
-                Log($"[FAIL] Copy error: {ex.Message}");
+                Log(string.Format(Localization.T("Str_LogCopyError"), ex.Message));
             }
         }
-
-        /// <summary>خروج از برنامه</summary>
-        private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
         /// <summary>
         /// بروزرسانی برچسب وضعیت بکاپ در سربرگ.
@@ -215,8 +300,8 @@ namespace HwidSpoofer
         {
             var date = _backupService.GetBackupDate();
             BackupStatusText.Text = date.HasValue
-                ? $"بکاپ: {date:yyyy-MM-dd HH:mm}"
-                : "بکاپ: ذخیره نشده";
+                ? $"{Localization.T("Str_BackupPrefix")} {date:yyyy-MM-dd HH:mm}"
+                : $"{Localization.T("Str_BackupPrefix")} —";
         }
     }
 }

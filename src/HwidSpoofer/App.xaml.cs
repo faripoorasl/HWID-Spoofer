@@ -11,13 +11,16 @@ namespace HwidSpoofer
         {
             base.OnStartup(e);
 
+            // بارگذاری زبان ذخیره‌شده (پیش‌فرض انگلیسی)
+            Services.Localization.Initialize();
+
             // بررسی دسترسی Administrator
             if (!IsRunningAsAdmin())
             {
                 MessageBox.Show(
-                    "برنامه باید با دسترسی Administrator اجرا شود تا بتواند رجیستری ویندوز را ویرایش کند.\n" +
-                    "لطفاً روی فایل exe راست‌کلیک کرده و Run as administrator را انتخاب کنید.",
-                    "نیاز به دسترسی بالا",
+                    "The program must run with Administrator rights to edit the Windows registry.\n" +
+                    "Right-click the exe file and choose \"Run as administrator\".",
+                    "Administrator required",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 Shutdown();
