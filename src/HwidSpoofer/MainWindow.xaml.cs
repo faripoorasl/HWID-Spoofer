@@ -21,8 +21,8 @@ namespace HwidSpoofer
         {
             InitializeComponent();
 
-            FlowDirection = Localization.Direction;
-            Localization.LanguageChanged += OnLanguageChanged;
+            FlowDirection = LocalizationManager.Direction;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
 
             StateChanged += OnStateChanged;
             Loaded += (_, _) => OnStateChanged(this, EventArgs.Empty);
@@ -38,7 +38,7 @@ namespace HwidSpoofer
         /// </summary>
         private void ToggleLanguage_Click(object sender, RoutedEventArgs e)
         {
-            Localization.SetLanguage(Localization.Current == "en" ? "fa" : "en");
+            LocalizationManager.SetLanguage(LocalizationManager.Current == "en" ? "fa" : "en");
         }
 
         /// <summary>
@@ -46,7 +46,7 @@ namespace HwidSpoofer
         /// </summary>
         private void OnLanguageChanged()
         {
-            FlowDirection = Localization.Direction;
+            FlowDirection = LocalizationManager.Direction;
             ApplyLocalizedDisplayNames();
             UpdateBackupStatus();
         }
@@ -95,13 +95,13 @@ namespace HwidSpoofer
         private void ApplyLocalizedDisplayName(HwidEntry entry)
         {
             entry.DisplayName = entry.KeyPath.StartsWith("HKCU", StringComparison.OrdinalIgnoreCase)
-                ? Localization.T("Str_Entry_ProductIdUser")
+                ? LocalizationManager.T("Str_Entry_ProductIdUser")
                 : entry.ValueName switch
                 {
-                    "MachineGuid"  => Localization.T("Str_Entry_MachineGuid"),
-                    "ComputerName" => Localization.T("Str_Entry_ComputerName"),
-                    "ProductId"    => Localization.T("Str_Entry_ProductId"),
-                    "InstallDate"  => Localization.T("Str_Entry_InstallDate"),
+                    "MachineGuid"  => LocalizationManager.T("Str_Entry_MachineGuid"),
+                    "ComputerName" => LocalizationManager.T("Str_Entry_ComputerName"),
+                    "ProductId"    => LocalizationManager.T("Str_Entry_ProductId"),
+                    "InstallDate"  => LocalizationManager.T("Str_Entry_InstallDate"),
                     _              => entry.TechnicalName
                 };
         }
@@ -144,13 +144,13 @@ namespace HwidSpoofer
                 entry.IsSpoofed = true;
                 _backupService.Save(_entries);
                 UpdateBackupStatus();
-                Log(string.Format(Localization.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
+                Log(string.Format(LocalizationManager.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
             }
             else
             {
-                Log(string.Format(Localization.T("Str_LogFailWrite"), entry.TechnicalName));
-                MessageBox.Show(Localization.T("Str_DlgWriteError"),
-                    Localization.T("Str_DlgInfoTitle"),
+                Log(string.Format(LocalizationManager.T("Str_LogFailWrite"), entry.TechnicalName));
+                MessageBox.Show(LocalizationManager.T("Str_DlgWriteError"),
+                    LocalizationManager.T("Str_DlgInfoTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -161,8 +161,8 @@ namespace HwidSpoofer
         private void SpoofAll_Click(object sender, RoutedEventArgs e)
         {
             var confirm = MessageBox.Show(
-                Localization.T("Str_DlgSpoofAllBody"),
-                Localization.T("Str_DlgSpoofAllTitle"),
+                LocalizationManager.T("Str_DlgSpoofAllBody"),
+                LocalizationManager.T("Str_DlgSpoofAllTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -180,12 +180,12 @@ namespace HwidSpoofer
                     entry.CurrentValue = _hwidService.ReadValue(entry);
                     entry.IsSpoofed = true;
                     success++;
-                    Log(string.Format(Localization.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
+                    Log(string.Format(LocalizationManager.T("Str_LogSpoofed"), entry.TechnicalName, newValue));
                 }
                 else
                 {
                     failed++;
-                    Log(string.Format(Localization.T("Str_LogFailWrite"), entry.TechnicalName));
+                    Log(string.Format(LocalizationManager.T("Str_LogFailWrite"), entry.TechnicalName));
                 }
             }
 
@@ -193,8 +193,8 @@ namespace HwidSpoofer
             UpdateBackupStatus();
 
             MessageBox.Show(
-                string.Format(Localization.T("Str_DlgResultBody"), success, failed),
-                Localization.T("Str_DlgInfoTitle"),
+                string.Format(LocalizationManager.T("Str_DlgResultBody"), success, failed),
+                LocalizationManager.T("Str_DlgInfoTitle"),
                 MessageBoxButton.OK,
                 failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
@@ -208,9 +208,9 @@ namespace HwidSpoofer
         {
             _backupService.Save(_entries);
             UpdateBackupStatus();
-            Log(Localization.T("Str_LogBackup"));
-            MessageBox.Show(Localization.T("Str_DlgBackupSaved"),
-                Localization.T("Str_DlgInfoTitle"),
+            Log(LocalizationManager.T("Str_LogBackup"));
+            MessageBox.Show(LocalizationManager.T("Str_DlgBackupSaved"),
+                LocalizationManager.T("Str_DlgInfoTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -222,15 +222,15 @@ namespace HwidSpoofer
             var data = _backupService.Load();
             if (data == null)
             {
-                MessageBox.Show(Localization.T("Str_DlgNoBackup"),
-                    Localization.T("Str_DlgRestoreTitle"),
+                MessageBox.Show(LocalizationManager.T("Str_DlgNoBackup"),
+                    LocalizationManager.T("Str_DlgRestoreTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var confirm = MessageBox.Show(
-                string.Format(Localization.T("Str_DlgRestoreBody"), data.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")),
-                Localization.T("Str_DlgRestoreTitle"),
+                string.Format(LocalizationManager.T("Str_DlgRestoreBody"), data.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")),
+                LocalizationManager.T("Str_DlgRestoreTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -249,7 +249,7 @@ namespace HwidSpoofer
                     entry.OriginalValue = snapshot.Value;
                     entry.IsSpoofed = false;
                     restored++;
-                    Log(string.Format(Localization.T("Str_LogRestore"), entry.TechnicalName));
+                    Log(string.Format(LocalizationManager.T("Str_LogRestore"), entry.TechnicalName));
                 }
             }
 
@@ -257,8 +257,8 @@ namespace HwidSpoofer
             UpdateBackupStatus();
 
             MessageBox.Show(
-                string.Format(Localization.T("Str_DlgRestoredBody"), restored),
-                Localization.T("Str_DlgRestoreTitle"),
+                string.Format(LocalizationManager.T("Str_DlgRestoredBody"), restored),
+                LocalizationManager.T("Str_DlgRestoreTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
@@ -273,7 +273,7 @@ namespace HwidSpoofer
             {
                 entry.CurrentValue = _hwidService.ReadValue(entry);
             }
-            Log(Localization.T("Str_LogRefresh"));
+            Log(LocalizationManager.T("Str_LogRefresh"));
         }
 
         /// <summary>
@@ -285,11 +285,11 @@ namespace HwidSpoofer
             try
             {
                 Clipboard.SetText(entry.CurrentValue);
-                Log(string.Format(Localization.T("Str_LogCopied"), entry.TechnicalName));
+                Log(string.Format(LocalizationManager.T("Str_LogCopied"), entry.TechnicalName));
             }
             catch (Exception ex)
             {
-                Log(string.Format(Localization.T("Str_LogCopyError"), ex.Message));
+                Log(string.Format(LocalizationManager.T("Str_LogCopyError"), ex.Message));
             }
         }
 
@@ -300,8 +300,8 @@ namespace HwidSpoofer
         {
             var date = _backupService.GetBackupDate();
             BackupStatusText.Text = date.HasValue
-                ? $"{Localization.T("Str_BackupPrefix")} {date:yyyy-MM-dd HH:mm}"
-                : $"{Localization.T("Str_BackupPrefix")} —";
+                ? $"{LocalizationManager.T("Str_BackupPrefix")} {date:yyyy-MM-dd HH:mm}"
+                : $"{LocalizationManager.T("Str_BackupPrefix")} —";
         }
     }
 }

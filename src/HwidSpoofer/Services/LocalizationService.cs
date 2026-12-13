@@ -9,7 +9,7 @@ namespace HwidSpoofer.Services
     /// سرویس مدیریت زبان رابط کاربری (انگلیسی پیش‌فرض + فارسی).
     /// انتخاب کاربر در فایل settings.json کنار برنامه ذخیره می‌شود.
     /// </summary>
-    public static class Localization
+    public static class LocalizationManager
     {
         /// <summary>زبان فعلی (en یا fa)</summary>
         public static string Current { get; private set; } = "en";

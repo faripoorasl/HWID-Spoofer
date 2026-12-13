@@ -12,7 +12,7 @@ namespace HwidSpoofer
             base.OnStartup(e);
 
             // بارگذاری زبان ذخیره‌شده (پیش‌فرض انگلیسی)
-            Services.Localization.Initialize();
+            Services.LocalizationManager.Initialize();
 
             // بررسی دسترسی Administrator
             if (!IsRunningAsAdmin())
